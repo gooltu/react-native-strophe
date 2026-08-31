@@ -11,11 +11,21 @@ import xmldom from 'xmldom';
 import base64 from 'base-64';
 
 // React Native has no DOMParser/document/atob/btoa - polyfill them on the
-// global object so Strophe's XML handling and base64 (de)coding work.
-global.DOMParser = xmldom.DOMParser;
-global.document = new DOMParser().parseFromString('<xml></xml>', 'text/xml');
-global.atob = base64.decode;
-global.btoa = base64.encode;
+// global object so Strophe's XML handling and base64 (de)coding work. Only
+// assign when missing: web (and Hermes on RN 0.74+ for atob/btoa) already
+// define these as read-only globals, and a plain assignment throws there.
+if (typeof global.DOMParser === 'undefined') {
+  global.DOMParser = xmldom.DOMParser;
+}
+if (typeof global.document === 'undefined') {
+  global.document = new global.DOMParser().parseFromString('<xml></xml>', 'text/xml');
+}
+if (typeof global.atob === 'undefined') {
+  global.atob = base64.decode;
+}
+if (typeof global.btoa === 'undefined') {
+  global.btoa = base64.encode;
+}
 
 global.Strophe = Strophe.default.Strophe;
 global.$build = Strophe.default.$build;
