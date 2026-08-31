@@ -1,0 +1,21 @@
+{
+  "name": "react-native-strophe",
+  "version": "0.1.0",
+  "description": "Strophe.js XMPP client library, modified to run in React Native / Expo environments",
+  "main": "src/index.js",
+  "files": [
+    "src"
+  ],
+  "keywords": [
+    "react-native",
+    "expo",
+    "xmpp",
+    "strophe",
+    "jabber"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "base-64": "^1.0.0",
+    "xmldom": "^0.6.0"
+  }
+}
