@@ -46,13 +46,13 @@ Strophe.addConnectionPlugin('roster',
          *    }
          * ]
          */
-        var items = [];
+        this.items = [];
 
         /** Property: ver
          * current roster revision
          * always null if server doesn't support xep 237
          */
-        var ver = null;
+        this.ver = null;
 
         // Override the connect and attach methods to always add presence and roster handlers.
         // They are removed when the connection disconnects, so must be added on connection.
@@ -160,16 +160,14 @@ Strophe.addConnectionPlugin('roster',
      */
     findItem : function(jid)
     {
-        if(this.items)
-	{
-          for (var i = 0; i < this.items.length; i++)
-          {
-              if (this.items[i] && this.items[i].jid == jid)
-              {
-                  return this.items[i];
-              }
-          }
-	}
+        var items = this.items || [];
+        for (var i = 0; i < items.length; i++)
+        {
+            if (items[i] && items[i].jid == jid)
+            {
+                return items[i];
+            }
+        }
         return false;
     },
     /** Function: removeItem
@@ -180,11 +178,12 @@ Strophe.addConnectionPlugin('roster',
      */
     removeItem : function(jid)
     {
-        for (var i = 0; i < this.items.length; i++)
+        var items = this.items || [];
+        for (var i = 0; i < items.length; i++)
         {
-            if (this.items[i] && this.items[i].jid == jid)
+            if (items[i] && items[i].jid == jid)
             {
-                this.items.splice(i, 1);
+                items.splice(i, 1);
                 return true;
             }
         }
@@ -330,7 +329,9 @@ Strophe.addConnectionPlugin('roster',
      */
     _onReceiveRosterError: function(userCallback, stanza)
     {
-        userCallback(this.items);
+        if (typeof userCallback === "function") {
+            userCallback(this.items);
+        }
     },
     /** PrivateFunction: _onReceivePresence
      * Handle presence
@@ -403,13 +404,28 @@ Strophe.addConnectionPlugin('roster',
     {
         var id = iq.getAttribute('id');
         var from = iq.getAttribute('from');
-        // Receiving client MUST ignore stanza unless it has no from or from = user's JID.
-        if (from && from !== "" && from != this._connection.jid && from != Strophe.getBareJidFromJid(this._connection.jid))
+        // RFC 6121 2.1.6: a roster push is only legitimate if it has no 'from'
+        // or comes from the user's own account (bare JID). Anything else is
+        // ignored, and not answered.
+        if (from && !this._isOwnAccount(from))
             return true;
         var iqresult = $iq({type: 'result', id: id, from: this._connection.jid});
         this._connection.send(iqresult);
         this._updateItems(iq);
         return true;
+    },
+    /** PrivateFunction: _isOwnAccount
+     * True if jid belongs to the connected account, compared by bare JID
+     * (resource ignored). Localpart and domain are case-insensitive for
+     * ASCII JIDs, so compare them lower-cased.
+     */
+    _isOwnAccount : function(jid)
+    {
+        var own = this._connection.jid;
+        if (!jid || !own)
+            return false;
+        return Strophe.getBareJidFromJid(jid).toLowerCase() ===
+               Strophe.getBareJidFromJid(own).toLowerCase();
     },
     /** PrivateFunction: _updateItems
      * Update items from iq
@@ -473,9 +489,10 @@ Strophe.addConnectionPlugin('roster',
                 groups       : groups,
                 resources    : {}
             };
-            if (this.items) {
-                this.items.push(item);
+            if (!this.items) {
+                this.items = [];
             }
+            this.items.push(item);
         }
         else
         {
