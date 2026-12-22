@@ -321,6 +321,13 @@ Strophe.Websocket.prototype = {
     _closeSocket: function () {
         if (this.socket) {
             try {
+                // Detach every handler: a discarded socket can still deliver a
+                // queued open/message/close event after this.socket is null (an
+                // app backgrounded mid-handshake), and those handlers call
+                // this.socket.send.
+                this.socket.onopen = null;
+                this.socket.onmessage = null;
+                this.socket.onclose = null;
                 this.socket.onerror = null;
                 this.socket.close();
             } catch (e) {
@@ -428,6 +435,7 @@ Strophe.Websocket.prototype = {
                     const rawStanza = Strophe.serialize(stanza);
                     this._conn.xmlOutput(stanza);
                     this._conn.rawOutput(rawStanza);
+                    if (!this.socket) break;
                     this.socket.send(rawStanza);
                 }
             }
@@ -509,6 +517,7 @@ Strophe.Websocket.prototype = {
 
         const startString = Strophe.serialize(start);
         this._conn.rawOutput(startString);
+        if (!this.socket) return;
         this.socket.send(startString);
     },
 
